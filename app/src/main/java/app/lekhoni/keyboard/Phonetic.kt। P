@@ -1,0 +1,36 @@
+package app.lekhoni.keyboard
+
+object Phonetic {
+    private fun map(s: String) = s.split(" ").associate { it.substringBefore('=') to it.substringAfter('=') }
+    private val c = map("kkh=ক্ষ Ng=ঙ NG=ঞ kh=খ gh=ঘ ch=ছ jh=ঝ Th=ঠ Dh=ঢ th=থ dh=ধ ph=ফ bh=ভ sh=শ Sh=ষ Rh=ঢ় k=ক g=গ c=চ j=জ T=ট D=ড N=ণ t=ত d=দ n=ন p=প f=ফ b=ব v=ভ m=ম z=য r=র l=ল s=স S=শ h=হ R=ড় y=য় Y=য় w=ও q=ক x=ক্স")
+    // স্বরবর্ণ: পূর্ণ রূপ, কার
+    private val v = map("OI=ঐ,ৈ OU=ঔ,ৌ rri=ঋ,ৃ a=আ,া i=ই,ি I=ঈ,ী u=উ,ু U=ঊ,ূ e=এ,ে O=ও,ো o=অ,")
+    private val x = map("ng=ং :=ঃ ^=ঁ")
+    private val joins = "কক কত কল কস গন গল ঙক ঙগ চচ চছ জজ ঞচ ঞজ টট ডড ণট ণড তত তথ তন তম দদ দধ দব নত নথ নদ নধ নন পত পপ পল বদ বধ বব বল মপ মব মভ মম লক লপ লল শচ শন শল ষক ষট ষঠ ষণ সক সট সত সথ সন সপ সফ সম সল হন হম".split(" ").toSet()
+    private val keys = (c.keys + v.keys + x.keys).sortedByDescending { it.length }
+
+    fun convert(s: String): String {
+        val out = StringBuilder()
+        var prev = ""
+        var i = 0
+        while (i < s.length) {
+            val k = keys.firstOrNull { s.startsWith(it, i) }
+            if (k == null) { out.append(s[i++]); prev = ""; continue }
+            i += k.length
+            val vowel = v[k]
+            val cons = c[k]
+            if (vowel != null) { out.append(vowel.split(",")[if (prev.isEmpty()) 0 else 1]); prev = "" }
+            else if (cons == null) { out.append(x[k]); prev = "" }
+            else {
+                if (prev.isNotEmpty()) {
+                    if (cons == "য়") { out.append("্য"); prev = "য"; continue }
+                    val join = (cons == "র" && prev != "ম" && prev != "র") ||
+                        (prev == "র" && cons != "র") || (prev + cons.take(1)) in joins
+                    if (join) out.append('্')
+                }
+                out.append(cons); prev = cons.takeLast(1)
+            }
+        }
+        return out.toString()
+    }
+}
